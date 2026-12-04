@@ -6,7 +6,6 @@ package com.bartolomeo.clinics.app.navigation
 object Routes {
 
     const val ARG_PROFESSIONAL_ID = "professionalId"
-    const val ARG_HOLD_ID = "holdId"
     const val ARG_APPOINTMENT_ID = "appointmentId"
 
     const val LOGIN = "login"
@@ -16,9 +15,11 @@ object Routes {
     const val PROFESSIONAL = "professional/{$ARG_PROFESSIONAL_ID}"
     const val AVAILABILITY = "availability/{$ARG_PROFESSIONAL_ID}"
 
-    const val BOOKING_WAIT = "booking/wait/{$ARG_HOLD_ID}"
-    const val PHONE_REQUEST = "booking/phone/{$ARG_HOLD_ID}"
-    const val BOOKING_RESULT = "booking/result/{$ARG_APPOINTMENT_ID}"
+    // El flujo de la reserva no lleva el retén en la ruta: el proceso vive en el
+    // estado de la pantalla, que es donde el backend lo deja.
+    const val BOOKING_WAIT = "booking/wait"
+    const val PHONE_REQUEST = "booking/phone"
+    const val BOOKING_RESULT = "booking/result"
 
     const val MY_BOOKINGS = "bookings"
     const val SYNC_STATUS = "sync"
@@ -27,9 +28,9 @@ object Routes {
 
     fun availability(professionalId: String) = "availability/$professionalId"
 
-    fun bookingWait(holdId: String) = "booking/wait/$holdId"
+    fun bookingWait() = "booking/wait"
 
-    fun phoneRequest(holdId: String) = "booking/phone/$holdId"
+    fun phoneRequest() = "booking/phone"
 
-    fun bookingResult(appointmentId: String) = "booking/result/$appointmentId"
+    fun bookingResult() = "booking/result"
 }

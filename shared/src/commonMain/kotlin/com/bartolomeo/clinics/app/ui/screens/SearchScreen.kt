@@ -6,60 +6,192 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.bartolomeo.clinics.app.domain.error.AppError
-import com.bartolomeo.clinics.app.ui.components.FormBanner
-import com.bartolomeo.clinics.app.ui.components.NavAction
-import com.bartolomeo.clinics.app.ui.components.Placeholder
-import com.bartolomeo.clinics.app.ui.userMessage
+import com.bartolomeo.clinics.app.domain.model.Professional
+import com.bartolomeo.clinics.app.ui.catalog.CatalogFilters
+import com.bartolomeo.clinics.app.ui.components.EmptyState
+import com.bartolomeo.clinics.app.ui.components.ErrorView
+import com.bartolomeo.clinics.app.ui.components.Loading
 
-// La busqueda de turnos recien llega en APP-M1-02. Lo que ya es real aca es la
-// sesion: es la pantalla a la que se entra logueado, asi que es donde vive el
-// cierre de sesion.
+/**
+ * Buscar profesionales en la copia local del catálogo.
+ *
+ * <p>Los cuatro filtros que pide el enunciado: especialidad, nombre, estado
+ * habilitado y disponibilidad. La búsqueda se resuelve en el servicio de catálogo,
+ * que es el dueño de la copia local; la app no le pide nada a la cátedra.
+ */
 @Composable
 fun SearchScreen(
-    onLogout: () -> Unit,
-    logoutError: AppError?,
-    onOpenProfessional: (String) -> Unit,
-    onSyncStatus: () -> Unit,
+    filters: CatalogFilters,
+    results: List<Professional>,
+    categories: List<com.bartolomeo.clinics.app.domain.model.ProfessionalCategory>,
+    loading: Boolean,
+    totalElements: Long,
+    totalPages: Int,
+    page: Int,
+    error: com.bartolomeo.clinics.app.domain.error.AppError?,
+    onNameChange: (String) -> Unit,
+    onCategoryChange: (Long?) -> Unit,
+    onEnabledChange: (Boolean?) -> Unit,
+    onAvailableOnChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onNextPage: () -> Unit,
+    onOpenProfessional: (Long) -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
+        OutlinedTextField(
+            value = filters.name,
+            onValueChange = onNameChange,
+            label = { Text("Nombre") },
+            singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedButton(onClick = onLogout) {
-                Text("Cerrar sesión")
-            }
+            FilterChip(
+                selected = filters.enabled == null,
+                onClick = { onEnabledChange(null) },
+                label = { Text("Todos") },
+            )
+            FilterChip(
+                selected = filters.enabled == true,
+                onClick = { onEnabledChange(true) },
+                label = { Text("Habilitados") },
+            )
+            FilterChip(
+                selected = filters.enabled == false,
+                onClick = { onEnabledChange(false) },
+                label = { Text("Deshabilitados") },
+            )
         }
 
-        logoutError?.let { FormBanner(it.userMessage(), isError = true) }
+        if (categories.isNotEmpty()) {
+            LazyRowFiltros(
+                categories = categories,
+                selected = filters.categoryId,
+                onSelect = onCategoryChange,
+            )
+        }
 
-        Text(
-            text = "Buscar turnos",
-            style = MaterialTheme.typography.headlineSmall,
+        OutlinedTextField(
+            value = filters.availableOn,
+            onValueChange = onAvailableOnChange,
+            label = { Text("Disponible el dia (AAAA-MM-DD)") },
+            singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Placeholder(
-            body = "Falta la búsqueda con filtros de especialidad, profesional y día sobre la copia local del catálogo.",
-            modifier = Modifier.weight(1f),
-            actions = listOf(
-                NavAction("Ver profesional de ejemplo") { onOpenProfessional("prof-1") },
-                NavAction("Estado de sincronización", onSyncStatus),
-            ),
-        )
+        Button(
+            onClick = onSearch,
+            enabled = !loading,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(if (loading) "Buscando..." else "Buscar")
+        }
+
+        when {
+            error != null -> ErrorView(error = error, onRetry = onSearch)
+            loading && results.isEmpty() -> Loading()
+            results.isEmpty() -> EmptyState(
+                message = "No hay profesionales que coincidan con el filtro.",
+            )
+            else -> {
+                Text(
+                    text = "$totalElements profesionales",
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(results) { profesional ->
+                        ProfessionalCard(
+                            profesional = profesional,
+                            onClick = { onOpenProfessional(profesional.id) },
+                        )
+                    }
+                }
+                if (page + 1 < totalPages) {
+                    TextButton(onClick = onNextPage, modifier = Modifier.fillMaxWidth()) {
+                        Text("Ver mas")
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Los filtros por especialidad, en una fila que se desliza. */
+@Composable
+private fun LazyRowFiltros(
+    categories: List<com.bartolomeo.clinics.app.domain.model.ProfessionalCategory>,
+    selected: Long?,
+    onSelect: (Long?) -> Unit,
+) {
+    androidx.compose.foundation.lazy.LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            FilterChip(
+                selected = selected == null,
+                onClick = { onSelect(null) },
+                label = { Text("Todas") },
+            )
+        }
+        items(categories) { categoria ->
+            FilterChip(
+                selected = selected == categoria.id,
+                onClick = { onSelect(categoria.id) },
+                label = { Text(categoria.name) },
+            )
+        }
+    }
+}
+
+/** La tarjeta de un profesional en la lista, como en el repo de referencia. */
+@Composable
+fun ProfessionalCard(
+    profesional: Professional,
+    onClick: () -> Unit,
+) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = profesional.fullName,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (profesional.enabled) "Habilitado" else "Deshabilitado",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
