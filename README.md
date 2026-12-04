@@ -141,9 +141,14 @@ los reintentos queden acotados (3 intentos ante un 5xx, 1 solo ante un 4xx).
 ## Estado
 
 M0 completo: toolchain, módulos, tema Material 3, cliente Ktor con manejo de errores
-`problem+json` y el grafo de navegación con las diez pantallas del flujo, todas con contenido
-de placeholder. Faltan los formularios de sesión, la búsqueda contra el catálogo local y el
-almacenamiento seguro del token.
+`problem+json` y el grafo de navegación con las diez pantallas del flujo.
+
+M1-01 completo: formularios de sesión (entrar y registrarse), almacenamiento seguro del
+token y pantalla principal con las tres secciones (buscar, mis reservas, sincronización),
+con la misma forma que el repo de referencia del profesor: título arriba y barra inferior.
+
+Faltan la búsqueda contra el catálogo local con sus filtros, el detalle del profesional, la
+disponibilidad, la reserva completa con el teléfono y las reservas propias.
 
 ## Convenciones de commits
 
