@@ -3,6 +3,7 @@ package com.bartolomeo.clinics.app.application.usecase
 import com.bartolomeo.clinics.app.domain.model.ProfessionalCategory
 import com.bartolomeo.clinics.app.domain.model.ProfessionalFilter
 import com.bartolomeo.clinics.app.domain.model.ProfessionalPage
+import com.bartolomeo.clinics.app.domain.model.SyncStatus
 import com.bartolomeo.clinics.app.domain.ports.out.CatalogApiPort
 
 /**
@@ -20,6 +21,9 @@ class SearchProfessionalsUseCase(
 
     /** Las especialidades, para el filtro por categoría. */
     suspend fun categories(): List<ProfessionalCategory> = catalog.categories()
+
+    /** El estado de la copia local: hasta qué versión llega. */
+    suspend fun syncStatus(): SyncStatus = catalog.syncStatus()
 
     private fun ProfessionalFilter.normalizado() = copy(
         name = name?.trim()?.takeIf { it.isNotEmpty() },

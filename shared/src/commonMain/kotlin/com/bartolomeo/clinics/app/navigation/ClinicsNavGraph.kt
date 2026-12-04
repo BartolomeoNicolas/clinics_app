@@ -17,8 +17,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import com.bartolomeo.clinics.app.AppConfig
+import com.bartolomeo.clinics.app.isoDate
 import com.bartolomeo.clinics.app.ui.auth.AuthEvent
 import com.bartolomeo.clinics.app.ui.auth.AuthViewModel
+import com.bartolomeo.clinics.app.ui.booking.BookingViewModel
 import com.bartolomeo.clinics.app.ui.catalog.CatalogViewModel
 import com.bartolomeo.clinics.app.ui.screens.AvailabilityScreen
 import com.bartolomeo.clinics.app.ui.screens.BookingResultScreen
@@ -38,6 +40,7 @@ fun ClinicsNavGraph(
     config: AppConfig,
     authViewModel: AuthViewModel,
     catalogViewModel: CatalogViewModel,
+    bookingViewModel: BookingViewModel,
     startDestination: String,
 ) {
     val authState by authViewModel.state.collectAsState()
@@ -45,6 +48,12 @@ fun ClinicsNavGraph(
     val detail by catalogViewModel.detail.collectAsState()
     val detailLoading by catalogViewModel.detailLoading.collectAsState()
     val detailError by catalogViewModel.detailError.collectAsState()
+    val syncStatus by catalogViewModel.syncStatus.collectAsState()
+    val syncLoading by catalogViewModel.syncLoading.collectAsState()
+    val syncError by catalogViewModel.syncError.collectAsState()
+    val availabilityState by bookingViewModel.availability.collectAsState()
+    val bookingState by bookingViewModel.booking.collectAsState()
+    val myReservationsState by bookingViewModel.myReservations.collectAsState()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
@@ -177,66 +186,100 @@ fun ClinicsNavGraph(
             ) { entry ->
                 val professionalId = entry.arguments
                     ?.getString(Routes.ARG_PROFESSIONAL_ID)
-                    .orEmpty()
+                    ?.toLongOrNull()
+                    ?: 0L
+
+                // Los turnos se piden al entrar: el rango es de hoy a dos semanas.
+                LaunchedEffect(professionalId) {
+                    bookingViewModel.loadAvailability(
+                        professionalId = professionalId,
+                        from = isoDate(0),
+                        to = isoDate(14),
+                    )
+                    bookingViewModel.startBookingFor(professionalId)
+                }
 
                 AvailabilityScreen(
-                    professionalId = professionalId,
-                    onSlotSelected = { navController.navigate(Routes.bookingWait(it)) },
+                    slots = availabilityState.slots,
+                    loading = availabilityState.loading,
+                    error = availabilityState.error,
+                    onSlotSelected = { turno ->
+                        bookingViewModel.selectSlot(turno)
+                        navController.navigate(Routes.bookingWait())
+                    },
                     onBack = { navController.popBackStack() },
+                    onRetry = {
+                        bookingViewModel.loadAvailability(professionalId, isoDate(0), isoDate(14))
+                    },
                 )
             }
 
-            composable(
-                route = Routes.BOOKING_WAIT,
-                arguments = listOf(navArgument(Routes.ARG_HOLD_ID) { type = NavType.StringType }),
-            ) { entry ->
-                val holdId = entry.arguments?.getString(Routes.ARG_HOLD_ID).orEmpty()
-
+            composable(Routes.BOOKING_WAIT) {
                 BookingWaitScreen(
-                    holdId = holdId,
-                    onRequestPhone = { navController.navigate(Routes.phoneRequest(holdId)) },
-                )
-            }
-
-            composable(
-                route = Routes.PHONE_REQUEST,
-                arguments = listOf(navArgument(Routes.ARG_HOLD_ID) { type = NavType.StringType }),
-            ) { entry ->
-                val holdId = entry.arguments?.getString(Routes.ARG_HOLD_ID).orEmpty()
-
-                PhoneRequestScreen(
-                    holdId = holdId,
-                    onSubmitted = { navController.navigate(Routes.bookingResult("turno-1")) },
+                    process = bookingState.process,
+                    loading = bookingState.loading,
+                    error = bookingState.error,
+                    onRequestPhone = { navController.navigate(Routes.phoneRequest()) },
                     onBack = { navController.popBackStack() },
                 )
             }
 
-            composable(
-                route = Routes.BOOKING_RESULT,
-                arguments = listOf(navArgument(Routes.ARG_APPOINTMENT_ID) { type = NavType.StringType }),
-            ) { entry ->
-                val appointmentId = entry.arguments
-                    ?.getString(Routes.ARG_APPOINTMENT_ID)
-                    .orEmpty()
+            composable(Routes.PHONE_REQUEST) {
+                PhoneRequestScreen(
+                    process = bookingState.process,
+                    phone = bookingState.phone,
+                    loading = bookingState.loading,
+                    error = bookingState.error,
+                    onPhoneChange = bookingViewModel::onPhoneChange,
+                    onSubmit = bookingViewModel::sendPhone,
+                    onBack = { navController.popBackStack() },
+                )
+            }
 
+            composable(Routes.BOOKING_RESULT) {
                 BookingResultScreen(
-                    appointmentId = appointmentId,
-                    onSeeBookings = { navController.navigate(Routes.MY_BOOKINGS) },
+                    process = bookingState.process,
+                    loading = bookingState.loading,
+                    error = bookingState.error,
+                    onSeeBookings = {
+                        navController.navigate(Routes.MY_BOOKINGS) {
+                            popUpTo(Routes.SEARCH) { inclusive = false }
+                        }
+                    },
+                    onBack = { navController.popBackStack() },
                 )
             }
 
             composable(Routes.MY_BOOKINGS) {
+                LaunchedEffect(Unit) {
+                    bookingViewModel.loadMyReservations()
+                }
+
                 MyBookingsScreen(
+                    reservations = myReservationsState.reservations,
+                    loading = myReservationsState.loading,
+                    error = myReservationsState.error,
+                    notice = myReservationsState.notice,
+                    total = myReservationsState.total,
+                    onCancel = { reserva ->
+                        bookingViewModel.cancel(reserva.processId, "Cancelada desde la app")
+                    },
+                    onRetry = { bookingViewModel.loadMyReservations() },
                     onOpenSyncStatus = { navController.navigate(Routes.SYNC_STATUS) },
-                    onBack = { navController.popBackStack() },
                 )
             }
 
             composable(Routes.SYNC_STATUS) {
+                LaunchedEffect(Unit) {
+                    catalogViewModel.loadSyncStatus()
+                }
+
                 SyncStatusScreen(
-                    config = config,
+                    status = syncStatus,
+                    loading = syncLoading,
+                    error = syncError,
+                    onRetry = { catalogViewModel.loadSyncStatus() },
                     onMyBookings = { navController.navigate(Routes.MY_BOOKINGS) },
-                    onBack = { navController.popBackStack() },
                 )
             }
         }

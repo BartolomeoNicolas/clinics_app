@@ -4,6 +4,7 @@ import com.bartolomeo.clinics.app.domain.model.Professional
 import com.bartolomeo.clinics.app.domain.model.ProfessionalCategory
 import com.bartolomeo.clinics.app.domain.model.ProfessionalFilter
 import com.bartolomeo.clinics.app.domain.model.ProfessionalPage
+import com.bartolomeo.clinics.app.domain.model.SyncStatus
 import com.bartolomeo.clinics.app.domain.model.WeeklySchedule
 import com.bartolomeo.clinics.app.domain.ports.out.CatalogApiPort
 import io.ktor.client.call.body
@@ -59,6 +60,20 @@ class CatalogApiAdapter(
     override suspend fun weeklySchedules(professionalId: Long): List<WeeklySchedule> {
         val response = api.get("$baseUrl/api/catalog/professionals/$professionalId/weekly-schedules")
         return response.body<List<CatalogSchedulePayload>>().map { it.toDomain() }
+    }
+
+    override suspend fun syncStatus(): SyncStatus {
+        val response = api.get("$baseUrl/api/sync/status")
+        val payload = response.body<SyncStatusPayload>()
+        return SyncStatus(
+            localVersion = payload.localVersion,
+            remoteVersion = payload.remoteVersion,
+            oldestAvailableVersion = payload.oldestAvailableVersion,
+            running = payload.running,
+            lastSyncAt = payload.lastSyncAt,
+            lastSyncOutcome = payload.lastSyncOutcome,
+            lastSyncVersion = payload.lastSyncVersion,
+        )
     }
 }
 

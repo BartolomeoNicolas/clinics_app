@@ -9,6 +9,7 @@ import com.bartolomeo.clinics.app.domain.error.AppError
 import com.bartolomeo.clinics.app.domain.model.Professional
 import com.bartolomeo.clinics.app.domain.model.ProfessionalCategory
 import com.bartolomeo.clinics.app.domain.model.ProfessionalFilter
+import com.bartolomeo.clinics.app.domain.model.SyncStatus
 import com.bartolomeo.clinics.app.infrastructure.network.ApiException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +66,15 @@ class CatalogViewModel(
 
     private val _detailError = MutableStateFlow<AppError?>(null)
     val detailError: StateFlow<AppError?> = _detailError.asStateFlow()
+
+    private val _syncStatus = MutableStateFlow<SyncStatus?>(null)
+    val syncStatus: StateFlow<SyncStatus?> = _syncStatus.asStateFlow()
+
+    private val _syncLoading = MutableStateFlow(false)
+    val syncLoading: StateFlow<Boolean> = _syncLoading.asStateFlow()
+
+    private val _syncError = MutableStateFlow<AppError?>(null)
+    val syncError: StateFlow<AppError?> = _syncError.asStateFlow()
 
     init {
         loadCategories()
@@ -125,6 +135,23 @@ class CatalogViewModel(
             } catch (_: ApiException) {
                 // Las especialidades son solo un filtro: si no se pueden cargar, la
                 // busqueda sigue sirviendo sin ese filtro.
+            }
+        }
+    }
+
+    /** El estado de la copia local del catálogo. */
+    fun loadSyncStatus() {
+        viewModelScope.launch {
+            _syncLoading.value = true
+            _syncError.value = null
+            try {
+                _syncStatus.value = searchProfessionals.syncStatus()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                _syncError.value = e.error
+            } finally {
+                _syncLoading.value = false
             }
         }
     }

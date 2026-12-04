@@ -4,6 +4,7 @@ import com.bartolomeo.clinics.app.domain.model.Professional
 import com.bartolomeo.clinics.app.domain.model.ProfessionalCategory
 import com.bartolomeo.clinics.app.domain.model.ProfessionalFilter
 import com.bartolomeo.clinics.app.domain.model.ProfessionalPage
+import com.bartolomeo.clinics.app.domain.model.SyncStatus
 import com.bartolomeo.clinics.app.domain.model.WeeklySchedule
 
 /**
@@ -25,4 +26,7 @@ interface CatalogApiPort {
 
     /** La agenda semanal de un profesional. */
     suspend fun weeklySchedules(professionalId: Long): List<WeeklySchedule>
+
+    /** El estado de la copia local: hasta que version llega y cuando se sincronizo. */
+    suspend fun syncStatus(): SyncStatus
 }

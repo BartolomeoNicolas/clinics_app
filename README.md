@@ -151,7 +151,11 @@ M1-02 completo: búsqueda contra la copia local con los cuatro filtros (categor�
 estado habilitado y disponibilidad), paginación, estados de carga, vacío y error, y ficha del
 profesional con su categoría, su estado y sus horarios semanales.
 
-Faltan la disponibilidad, la reserva completa con el teléfono y las reservas propias.
+M1-03 y M1-04 completos: disponibilidad con la grilla de turnos, reserva completa (el
+turno tomado, el teléfono que pide la cátedra y el resultado), reservas propias con
+cancelación, y el estado de la copia local.
+
+Falta la documentación del recorrido funcional y las pruebas de la interfaz.
 
 ## Convenciones de commits
 
