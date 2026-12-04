@@ -1,6 +1,10 @@
 package com.bartolomeo.clinics.app.navigation
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,6 +19,7 @@ import androidx.navigation.navArgument
 import com.bartolomeo.clinics.app.AppConfig
 import com.bartolomeo.clinics.app.ui.auth.AuthEvent
 import com.bartolomeo.clinics.app.ui.auth.AuthViewModel
+import com.bartolomeo.clinics.app.ui.catalog.CatalogViewModel
 import com.bartolomeo.clinics.app.ui.screens.AvailabilityScreen
 import com.bartolomeo.clinics.app.ui.screens.BookingResultScreen
 import com.bartolomeo.clinics.app.ui.screens.BookingWaitScreen
@@ -32,9 +37,14 @@ fun ClinicsNavGraph(
     navController: NavHostController,
     config: AppConfig,
     authViewModel: AuthViewModel,
+    catalogViewModel: CatalogViewModel,
     startDestination: String,
 ) {
     val authState by authViewModel.state.collectAsState()
+    val catalogState by catalogViewModel.state.collectAsState()
+    val detail by catalogViewModel.detail.collectAsState()
+    val detailLoading by catalogViewModel.detailLoading.collectAsState()
+    val detailError by catalogViewModel.detailError.collectAsState()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
@@ -71,6 +81,16 @@ fun ClinicsNavGraph(
                 restoreState = true
             }
         },
+        topBarActions = {
+            // Cerrar la sesion vive en el titulo, no en el cuerpo de una pantalla:
+            // es una accion de la app, no de la seccion.
+            IconButton(onClick = authViewModel::logout) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                    contentDescription = "Cerrar sesion",
+                )
+            }
+        },
     ) { padding ->
         NavHost(
             navController = navController,
@@ -105,10 +125,21 @@ fun ClinicsNavGraph(
 
             composable(Routes.SEARCH) {
                 SearchScreen(
-                    onLogout = authViewModel::logout,
-                    logoutError = authState.error,
-                    onOpenProfessional = { navController.navigate(Routes.professional(it)) },
-                    onSyncStatus = { navController.navigate(Routes.SYNC_STATUS) },
+                    filters = catalogState.filters,
+                    results = catalogState.results,
+                    categories = catalogState.categories,
+                    loading = catalogState.loading,
+                    totalElements = catalogState.totalElements,
+                    totalPages = catalogState.totalPages,
+                    page = catalogState.page,
+                    error = catalogState.error,
+                    onNameChange = catalogViewModel::onNameChange,
+                    onCategoryChange = catalogViewModel::onCategoryChange,
+                    onEnabledChange = catalogViewModel::onEnabledChange,
+                    onAvailableOnChange = catalogViewModel::onAvailableOnChange,
+                    onSearch = { catalogViewModel.search() },
+                    onNextPage = catalogViewModel::nextPage,
+                    onOpenProfessional = { navController.navigate(Routes.professional(it.toString())) },
                 )
             }
 
@@ -120,10 +151,23 @@ fun ClinicsNavGraph(
                     ?.getString(Routes.ARG_PROFESSIONAL_ID)
                     .orEmpty()
 
+                // La ficha se pide sola al entrar: la pantalla no sabe de donde sale.
+                LaunchedEffect(professionalId) {
+                    catalogViewModel.loadDetail(professionalId.toLongOrNull() ?: 0L)
+                }
+
                 ProfessionalDetailScreen(
-                    professionalId = professionalId,
+                    detail = detail,
+                    categoryName = detail?.professional?.categoryId?.let { categoryId ->
+                        catalogState.categories.firstOrNull { it.id == categoryId }?.name
+                    },
+                    loading = detailLoading,
+                    error = detailError,
                     onSeeAvailability = { navController.navigate(Routes.availability(professionalId)) },
                     onBack = { navController.popBackStack() },
+                    onRetry = {
+                        catalogViewModel.loadDetail(professionalId.toLongOrNull() ?: 0L)
+                    },
                 )
             }
 

@@ -12,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import com.bartolomeo.clinics.app.navigation.ClinicsNavGraph
 import com.bartolomeo.clinics.app.navigation.Routes
 import com.bartolomeo.clinics.app.ui.auth.AuthViewModel
+import com.bartolomeo.clinics.app.ui.catalog.CatalogViewModel
 import com.bartolomeo.clinics.app.ui.components.Loading
 import com.bartolomeo.clinics.app.ui.theme.ClinicsTheme
 
@@ -19,6 +20,7 @@ import com.bartolomeo.clinics.app.ui.theme.ClinicsTheme
 fun ClinicsApp(
     config: AppConfig,
     authViewModel: AuthViewModel,
+    catalogViewModel: CatalogViewModel,
 ) {
     ClinicsTheme {
         val authState by authViewModel.state.collectAsState()
@@ -40,6 +42,7 @@ fun ClinicsApp(
                         navController = navController,
                         config = config,
                         authViewModel = authViewModel,
+                        catalogViewModel = catalogViewModel,
                         startDestination = if (authState.hasSession) Routes.SEARCH else Routes.LOGIN,
                     )
                 } else {

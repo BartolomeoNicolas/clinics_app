@@ -147,8 +147,11 @@ M1-01 completo: formularios de sesión (entrar y registrarse), almacenamiento se
 token y pantalla principal con las tres secciones (buscar, mis reservas, sincronización),
 con la misma forma que el repo de referencia del profesor: título arriba y barra inferior.
 
-Faltan la búsqueda contra el catálogo local con sus filtros, el detalle del profesional, la
-disponibilidad, la reserva completa con el teléfono y las reservas propias.
+M1-02 completo: búsqueda contra la copia local con los cuatro filtros (categoría, nombre,
+estado habilitado y disponibilidad), paginación, estados de carga, vacío y error, y ficha del
+profesional con su categoría, su estado y sus horarios semanales.
+
+Faltan la disponibilidad, la reserva completa con el teléfono y las reservas propias.
 
 ## Convenciones de commits
 

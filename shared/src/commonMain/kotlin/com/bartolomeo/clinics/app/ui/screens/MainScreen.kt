@@ -1,6 +1,7 @@
 package com.bartolomeo.clinics.app.ui.screens
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,6 +33,7 @@ import com.bartolomeo.clinics.app.navigation.tabDe
 fun MainScreen(
     currentRoute: String?,
     onTabSelected: (String) -> Unit,
+    topBarActions: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val tab = tabDe(currentRoute)
@@ -43,6 +45,7 @@ fun MainScreen(
                 TopAppBar(
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     title = { Text(tab.title) },
+                    actions = topBarActions,
                 )
             }
         },
