@@ -133,6 +133,12 @@ fun ClinicsNavGraph(
             }
 
             composable(Routes.SEARCH) {
+                // El catalogo se pide cuando aparece la pantalla, no al crear el
+                // ViewModel: al abrir la app todavia no hay sesion.
+                LaunchedEffect(Unit) {
+                    catalogViewModel.loadCatalog()
+                }
+
                 SearchScreen(
                     filters = catalogState.filters,
                     results = catalogState.results,
@@ -204,7 +210,10 @@ fun ClinicsNavGraph(
                     loading = availabilityState.loading,
                     error = availabilityState.error,
                     onSlotSelected = { turno ->
+                        // Elegir el turno es pedirlo: la reserva se pide aca, no
+                        // en la pantalla siguiente.
                         bookingViewModel.selectSlot(turno)
+                        bookingViewModel.reserve()
                         navController.navigate(Routes.bookingWait())
                     },
                     onBack = { navController.popBackStack() },
@@ -231,7 +240,13 @@ fun ClinicsNavGraph(
                     loading = bookingState.loading,
                     error = bookingState.error,
                     onPhoneChange = bookingViewModel::onPhoneChange,
-                    onSubmit = bookingViewModel::sendPhone,
+                    onSubmit = {
+                        // Mandar el telefono es el ultimo paso: la pantalla del
+                        // resultado muestra como queda el proceso mientras la
+                        // catedra confirma por Kafka.
+                        bookingViewModel.sendPhone()
+                        navController.navigate(Routes.bookingResult())
+                    },
                     onBack = { navController.popBackStack() },
                 )
             }

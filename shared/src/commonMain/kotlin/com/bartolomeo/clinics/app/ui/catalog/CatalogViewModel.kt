@@ -76,7 +76,14 @@ class CatalogViewModel(
     private val _syncError = MutableStateFlow<AppError?>(null)
     val syncError: StateFlow<AppError?> = _syncError.asStateFlow()
 
-    init {
+    /**
+     * Carga el catálogo: las especialidades y la primera página.
+     *
+     * <p>Lo llama la pantalla cuando aparece y no el constructor del ViewModel: el
+     * ViewModel se crea al abrir la app, antes de que haya sesion, y buscar
+     * sin token es un 401 que queda en pantalla.
+     */
+    fun loadCatalog() {
         loadCategories()
         search()
     }

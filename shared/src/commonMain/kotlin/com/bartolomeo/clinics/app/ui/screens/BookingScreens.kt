@@ -53,9 +53,11 @@ fun BookingWaitScreen(
 
         if (error != null) {
             ErrorView(error = error)
-        } else if (loading && process == null) {
+        } else if (process == null) {
+            // Todavia no hay proceso: se esta pidiendo el turno.
+            FormBanner(text = "Se esta pidiendo el turno a la catedra.")
             Loading()
-        } else if (process != null) {
+        } else {
             Text(
                 text = "Turno: ${process.date} a las ${process.startTime.substringBeforeLast(':')}",
                 style = MaterialTheme.typography.bodyLarge,

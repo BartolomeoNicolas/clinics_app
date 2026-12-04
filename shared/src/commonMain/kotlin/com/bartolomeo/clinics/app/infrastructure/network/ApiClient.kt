@@ -46,7 +46,11 @@ class ApiClient(private val http: HttpClient) {
         throw e
     } catch (e: HttpRequestTimeoutException) {
         throw ApiException(AppError.Connectivity(timedOut = true))
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        // El motivo se anota: sin esto, un fallo de red y uno de serializacion
+        // llegan a la pantalla como el mismo "no hay conexion" y no hay forma de
+        // saber que paso.
+        println("[clinics] Fallo la llamada: ${e::class.simpleName}: ${e.message}")
         throw ApiException(AppError.Connectivity(timedOut = false))
     }
 }
