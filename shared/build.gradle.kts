@@ -27,6 +27,8 @@ kotlin {
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation(compose.ui)
+            // Los iconos de la barra inferior, como en el repo de referencia del profesor.
+            implementation(compose.materialIconsExtended)
             implementation(libs.compose.navigation)
 
             implementation(libs.ktor.client.core)
